@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>گۆستیرکانێ - یاریا کوردەواری ئۆنلاین</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- PeerJS for Real-time Voice Chat -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <style>
+    :root {
+      --wood-dark: #3e2212;
+      --wood-mid: #5c3317;
+      --wood-light: #7c4722;
+      --gold: #f5b942;
+      --gold-dark: #c98d1a;
+      --carpet-red: #6b141a;
+      --carpet-dark: #3d090d;
+      --cream: #fdf6e7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Noto Naskh Arabic', Tahoma, sans-serif; user-select: none; }
+
+    body {
+      background: radial-gradient(circle at center, var(--carpet-red) 0%, var(--carpet-dark) 100%);
+      color: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      padding: 10px;
+    }
+
+    /* Header & Controls */
+    .top-bar {
+      width: 100%;
+      max-width: 1050px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(25, 10, 5, 0.75);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      padding: 10px 16px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(6px);
+    }
+
+    .brand { font-size: 1.4rem; font-weight: 800; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button {
+      background: linear-gradient(180deg, var(--gold) 0%, var(--gold-dark) 100%);
+      color: #241104;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.15s, filter 0.15s;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    }
+    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+    button.secondary { background: rgba(255,255,255,0.12); color: var(--cream); border: 1px solid rgba(255,255,255,0.25); }
+    button.danger { background: linear-gradient(180deg, #e04848, #a32020); color: #fff; }
+    button.active-mic { background: linear-gradient(180deg, #2ecc71, #1e8449); color: #fff; animation: pulseMic 1.4s infinite; }
+
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.6); }
+      50% { box-shadow: 0 0 0 8px rgba(46, 204, 113, 0); }
+    }
+
+    /* Lobby Screen */
+    .card {
+      background: rgba(30, 14, 7, 0.88);
+      border: 2px solid var(--gold-dark);
+      border-radius: 18px;
+      padding: 24px;
+      width: 100%;
+      max-width: 480px;
+      margin-top: 30px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.65);
+      text-align: center;
+    }
+    .card h2 { color: var(--gold); margin-bottom: 14px; font-size: 1.6rem; }
+    input, select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--gold-dark);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    input::placeholder { color: rgba(255,255,255,0.5); }
+
+    /* Scoreboard & Dasta Gul Banner */
+    .scoreboard {
+      width: 100%;
+      max-width: 1050px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      background: rgba(20, 8, 4, 0.8);
+      border: 1px solid rgba(245, 185, 66, 0.4);
+      padding: 10px 16px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+    }
+    .team-box { display: flex; flex-direction: column; align-items: center; padding: 6px; border-radius: 10px; }
+    .team-box.active-turn { background: rgba(245, 185, 66, 0.16); border: 1px solid var(--gold); }
+    .score-num { font-size: 1.8rem; font-weight: 800; color: var(--gold); }
+    .dasta-gul-badge {
+      background: linear-gradient(90deg, #d4145a, #fbb03b);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      animation: bounce 1s infinite alternate;
+    }
+    @keyframes bounce { from { transform: scale(0.97); } to { transform: scale(1.04); } }
+
+    .status-banner {
+      width: 100%;
+      max-width: 1050px;
+      background: rgba(0,0,0,0.55);
+      border-right: 4px solid var(--gold);
+      padding: 10px 16px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.05rem;
+    }
+
+    /* Wooden Diwan Table */
+    .table-wrapper {
+      width: 100%;
+      max-width: 1050px;
+      position: relative;
+      background: repeating-linear-gradient(90deg, var(--wood-dark) 0px, var(--wood-mid) 40px, var(--wood-light) 80px, var(--wood-dark) 120px);
+      border: 12px solid #2b160a;
+      border-radius: 36px;
+      box-shadow: inset 0 0 50px rgba(0,0,0,0.75), 0 20px 45px rgba(0,0,0,0.8);
+      padding: 24px 16px;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Scattered Tea Glasses (Istikan) */
+    .tea-cup {
+      position: absolute;
+      width: 44px;
+      height: 54px;
+      cursor: pointer;
+      z-index: 2;
+      transition: transform 0.2s;
+      filter: drop-shadow(0 6px 6px rgba(0,0,0,0.6));
+    }
+    .tea-cup:hover { transform: scale(1.12); }
+    .tea-1 { top: 22px; left: 32px; }
+    .tea-2 { top: 48%; right: 28px; transform: translateY(-50%); }
+    .tea-3 { bottom: 22px; left: 42px; }
+
+    .steam {
+      animation: rise 2.5s infinite ease-in-out;
+      transform-origin: center;
+    }
+    @keyframes rise {
+      0% { opacity: 0.2; transform: translateY(2px); }
+      50% { opacity: 0.8; transform: translateY(-4px); }
+      100% { opacity: 0.2; transform: translateY(2px); }
+    }
+
+    /* Players & Hands Grid */
+    .players-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      z-index: 5;
+    }
+
+    .player-seat {
+      background: rgba(20, 10, 4, 0.65);
+      border: 1px solid rgba(245, 185, 66, 0.3);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 165px;
+    }
+    .player-name { font-weight: 700; color: var(--gold); margin-bottom: 8px; font-size: 1rem; }
+
+    .hands-pair { display: flex; gap: 14px; }
+
+    .hand-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.25s;
+      position: relative;
+    }
+    .hand-slot:hover { transform: translateY(-4px); }
+    .hand-label { font-size: 0.78rem; color: #ddd; margin-top: 4px; }
+
+    .hand-visual {
+      width: 64px;
+      height: 76px;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+    .hand-slot.opened .hand-visual {
+      transform: rotateY(180deg) scale(1.08);
+    }
+
+    /* Hand Action Popover */
+    .action-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .action-box {
+      background: #2b150a;
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      padding: 22px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+    }
+    .action-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+
+    .hidden { display: none !important; }
+
+    /* Room Roster Chips */
+    .roster { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+    .chip { background: rgba(255,255,255,0.1); padding: 5px 12px; border-radius: 20px; font-size: 0.9rem; border: 1px solid rgba(245,185,66,0.3); }
+    .chip.team-a { border-color: #4ea8de; }
+    .chip.team-b { border-color: #f77f00; }
+
+    @media (max-width: 600px) {
+      .table-wrapper { padding: 16px 8px; min-height: 360px; border-width: 8px; }
+      .player-seat { min-width: 140px; padding: 8px; }
+      .hand-visual { width: 54px; height: 64px; }
+      .tea-cup { width: 34px; height: 42px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation & Audio/Mic Controls -->
+  <div class="top-bar">
+    <div class="brand">💍 گۆستیرکانێ <span id="roomBadge" style="font-size:0.85rem; color:#ccc;"></span></div>
+    <div class="controls">
+      <button id="musicBtn" class="secondary" onclick="toggleMusic()">مۆزیک: گرتی 🔇</button>
+      <button id="micBtn" class="secondary" onclick="toggleMic()">مایک: گرتی 🎙️</button>
+      <button id="copyLinkBtn" class="secondary hidden" onclick="copyInviteLink()">کۆپیکرنا لینکی 🔗</button>
+    </div>
+  </div>
+
+  <!-- 1. Lobby View -->
+  <div id="lobbyView" class="card">
+    <h2>دیوانخانا گۆستیرکانێ</h2>
+    <p style="color:#d8c3a5; margin-bottom:16px; font-size:0.95rem;">یاریا ڕەسەن یا کوردەواری ل سەر ٢١ خاڵان و دەستە گولێ</p>
+    <input type="text" id="playerNameInput" placeholder="ناڤێ خۆ بنڤیسە (نموونە: داخاز)" maxlength="16" />
+    
+    <button style="width:100%; margin-bottom:14px; font-size:1.1rem;" onclick="createRoom()">+ ژۆرەکا نوێ دروست بکە</button>
+    
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="roomCodeInput" placeholder="کۆدێ ژۆرێ (نموونە: DH482)" style="margin-bottom:0; text-transform:uppercase;" maxlength="6" />
+      <button class="secondary" style="white-space:nowrap;" onclick="joinRoom()">بەشداربە</button>
+    </div>
+  </div>
+
+  <!-- 2. Waiting Room View -->
+  <div id="waitingView" class="card hidden" style="max-width:600px;">
+    <h2>ژۆرا چاڤەڕێکرنێ</h2>
+    <p>کۆدێ ژۆرێ: <strong id="displayRoomCode" style="color:var(--gold); font-size:1.4rem; letter-spacing:2px;"></strong></p>
+    <p style="font-size:0.88rem; color:#bbb; margin-top:4px;">ڤی کۆدی یان لینکی بدە هەڤالێن خۆ دا بهێنە د ژۆرێ دا</p>
+
+    <div class="roster" id="waitingRoster"></div>
+
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px;">
+      <button class="secondary" onclick="switchMyTeam()">گوهۆڕینا تیمی (A / B)</button>
+      <button id="startGameBtn" class="hidden" onclick="startOnlineGame()">دەستپێکرنا یاریێ ▶️</button>
+    </div>
+    <p id="waitingHint" style="margin-top:12px; font-size:0.85rem; color:#aaa;">پێدڤییە د هەر تیمەکی دا ب لایێ کێم ١ یاریکەر هەبیت.</p>
+  </div>
+
+  <!-- 3. Active Game View -->
+  <div id="gameView" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center;">
+    
+    <div class="scoreboard">
+      <div id="teamABox" class="team-box">
+        <div>تیمێ A <span id="dastaA" class="dasta-gul-badge hidden">دەستە گول 🌹</span></div>
+        <div class="score-num" id="scoreA">0</div>
+      </div>
+      <div style="text-align:center;">
+        <div style="font-size:0.85rem; color:#ccc;">ئارمانج: ٢١ خاڵ</div>
+        <div id="timerDisplay" style="font-size:1.3rem; font-weight:800; color:var(--gold);">⏱️ 45s</div>
+      </div>
+      <div id="teamBBox" class="team-box">
+        <div>تیمێ B <span id="dastaB" class="dasta-gul-badge hidden">دەستە گول 🌹</span></div>
+        <div class="score-num" id="scoreB">0</div>
+      </div>
+    </div>
+
+    <div class="status-banner">
+      <span id="gameStatusText">چاڤەڕێی دەستپێکرنێ...</span>
+      <span id="guessesLeftBadge" style="color:var(--gold); font-weight:700;"></span>
+    </div>
+
+    <!-- Wooden Diwan Table -->
+    <div class="table-wrapper">
+      <!-- 3 Scattered Kurdish Tea Glasses (Istikan) -->
+      <div class="tea-cup tea-1" onclick="playTeaSound()" title="چایا کوردی">
+        <svg viewBox="0 0 64 80">
+          <path class="steam" d="M26 14 Q22 8 26 2 M36 16 Q40 9 36 3" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="32" cy="72" rx="24" ry="5" fill="#d9d9d9" stroke="#999" stroke-width="1.5"/>
+          <path d="M20 22 Q24 44 21 68 L43 68 Q40 44 44 22 Z" fill="rgba(255,255,255,0.28)" stroke="#fff" stroke-width="1.5"/>
+          <path d="M21.5 34 Q24 46 21.5 67 L42.5 67 Q40 46 42.5 34 Z" fill="#9e2a1b"/>
+        </svg>
+      </div>
+
+      <div class="tea-cup tea-2" onclick="playTeaSound()" title="چایا کوردی">
+        <svg viewBox="0 0 64 80">
+          <path class="steam" d="M28 14 Q24 8 28 2 M38 16 Q42 9 38 3" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="32" cy="72" rx="24" ry="5" fill="#d9d9d9" stroke="#999" stroke-width="1.5"/>
+          <path d="M20 22 Q24 44 21 68 L43 68 Q40 44 44 22 Z" fill="rgba(255,255,255,0.28)" stroke="#fff" stroke-width="1.5"/>
+          <path d="M21.5 34 Q24 46 21.5 67 L42.5 67 Q40 46 42.5 34 Z" fill="#9e2a1b"/>
+        </svg>
+      </div>
+
+      <div class="tea-cup tea-3" onclick="playTeaSound()" title="چایا کوردی">
+        <svg viewBox="0 0 64 80">
+          <path class="steam" d="M26 14 Q22 8 26 2 M36 16 Q40 9 36 3" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="32" cy="72" rx="24" ry="5" fill="#d9d9d9" stroke="#999" stroke-width="1.5"/>
+          <path d="M20 22 Q24 44 21 68 L43 68 Q40 44 44 22 Z" fill="rgba(255,255,255,0.28)" stroke="#fff" stroke-width="1.5"/>
+          <path d="M21.5 34 Q24 46 21.5 67 L42.5 67 Q40 46 42.5 34 Z" fill="#9e2a1b"/>
+        </svg>
+      </div>
+
+      <!-- Hiding Team Players & Hands -->
+      <div style="text-align:center; font-size:0.9rem; color:#f5d6a7; margin-bottom:6px; z-index:4;" id="tableTopLabel">
+        دەستێن تیمێ ڤەشارتنێ ل سەر مێزێ
+      </div>
+
+      <div class="players-row" id="handsContainer"></div>
+
+      <div style="text-align:center; margin-top:14px; z-index:4;">
+        <button id="resetGameBtn" class="secondary hidden" onclick="resetMatch()">یاریەکا نوێ دەستپێبکە 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Modal (Hide Ring OR Betal Ka / Bda Mn) -->
+  <div id="actionModal" class="action-modal">
+    <div class="action-box">
+      <h3 id="modalTitle" style="color:var(--gold); margin-bottom:8px;">هەلبژاردن</h3>
+      <p id="modalDesc" style="font-size:0.95rem; color:#eee;"></p>
+      <div class="action-buttons" id="modalButtons"></div>
+    </div>
+  </div>
+
+  <!-- Hidden container for remote voice audio streams -->
+  <div id="remoteAudios" style="display:none;"></div>
+
+  <script>
+    // ==========================================
+    // 1. FIREBASE CONFIGURATION (CONFIGURED)
+    // ==========================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAGDd6SlHsa4p1_nQ8903ABfhoB8PY9bg8",
+      authDomain: "gostirkani-ef49c.firebaseapp.com",
+      databaseURL: "https://gostirkani-ef49c-default-rtdb.firebaseio.com",
+      projectId: "gostirkani-ef49c",
+      storageBucket: "gostirkani-ef49c.firebasestorage.app",
+      messagingSenderId: "602472159551",
+      appId: "1:602472159551:web:ef2ad8ccb23f0b7f009b8a",
+      measurementId: "G-8TE301KVDQ"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // ==========================================
+    // 2. STATE & VARIABLES
+    // ==========================================
+    let myId = 'p_' + Math.random().toString(36).substr(2, 7);
+    let myName = '';
+    let currentRoom = null;
+    let isHost = false;
+    let roomData = null;
+    let timerInterval = null;
+
+    // PeerJS Voice Chat
+    let peer = null;
+    let localStream = null;
+    let micActive = false;
+    const connectedPeers = {};
+
+    // Web Audio Synthesizer (Music & Sound Effects)
+    let audioCtx = null;
+    let musicPlaying = false;
+    let musicInterval = null;
+
+    // Check URL parameter ?room=XXXXX
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        document.getElementById('roomCodeInput').value = roomParam.toUpperCase();
+      }
+    });
+
+    // ==========================================
+    // 3. ROOM MANAGEMENT (FIREBASE REALTIME)
+    // ==========================================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      return code;
+    }
+
+    function createRoom() {
+      const nameInput = document.getElementById('playerNameInput').value.trim();
+      if (!nameInput) return alert('هیڤیدارین ل دەستپێکێ ناڤێ خۆ بنڤیسە!');
+      myName = nameInput;
+      currentRoom = generateRoomCode();
+      isHost = true;
+
+      const initialRoom = {
+        hostId: myId,
+        status: 'waiting', // waiting, hiding, guessing, ended
+        hidingTeam: 'A',
+        scores: { A: 0, B: 0 },
+        ringHolder: null, // { playerId, hand: 'left' | 'right' }
+        openedHands: {},  // { "playerId_right": true }
+        guessesLeft: 0,
+        lastMessage: 'ژۆر هاتە دروستکرن.',
+        turnEndsAt: Date.now() + 45000,
+        players: {
+          [myId]: { id: myId, name: myName, team: 'A', peerId: '' }
+        }
+      };
+
+      db.ref('rooms/' + currentRoom).set(initialRoom).then(() => {
+        enterRoomUI();
+        listenToRoom();
+        initVoicePeer();
+      });
+    }
+
+    function joinRoom() {
+      const nameInput = document.getElementById('playerNameInput').value.trim();
+      const codeInput = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+      if (!nameInput) return alert('هیڤیدارین ناڤێ خۆ بنڤیسە!');
+      if (!codeInput) return alert('هیڤیدارین کۆدێ ژۆرێ بنڤیسە!');
+
+      myName = nameInput;
+      currentRoom = codeInput;
+
+      const roomRef = db.ref('rooms/' + currentRoom);
+      roomRef.once('value', (snap) => {
+        if (!snap.exists()) {
+          alert('ببورە، چ ژۆر ب ڤی کۆدی نینن!');
+          currentRoom = null;
+          return;
+        }
+        const data = snap.val();
+        const playersList = Object.values(data.players || {});
+        const countA = playersList.filter(p => p.team === 'A').length;
+        const countB = playersList.filter(p => p.team === 'B').length;
+        const assignedTeam = countA <= countB ? 'A' : 'B';
+
+        isHost = (data.hostId === myId);
+        roomRef.child('players/' + myId).set({
+          id: myId,
+          name: myName,
+          team: assignedTeam,
+          peerId: ''
+        }).then(() => {
+          enterRoomUI();
+          listenToRoom();
+          initVoicePeer();
+        });
+      });
+    }
+
+    function enterRoomUI() {
+      document.getElementById('lobbyView').classList.add('hidden');
+      document.getElementById('waitingView').classList.remove('hidden');
+      document.getElementById('copyLinkBtn').classList.remove('hidden');
+      document.getElementById('displayRoomCode').innerText = currentRoom;
+      document.getElementById('roomBadge').innerText = `(ژۆر: ${currentRoom})`;
+
+      // Clean disconnect handler
+      db.ref(`rooms/${currentRoom}/players/${myId}`).onDisconnect().remove();
+    }
+
+    function copyInviteLink() {
+      const url = `${window.location.origin}${window.location.pathname}?room=${currentRoom}`;
+      navigator.clipboard.writeText(url);
+      alert('لینکێ ژۆرێ هاتە کۆپیکرن! نوکە بۆ هەڤالێن خۆ فرێکە:\n' + url);
+    }
+
+    function switchMyTeam() {
+      if (!roomData || !roomData.players[myId]) return;
+      const curTeam = roomData.players[myId].team;
+      const nextTeam = curTeam === 'A' ? 'B' : 'A';
+      db.ref(`rooms/${currentRoom}/players/${myId}/team`).set(nextTeam);
+    }
+
+    function startOnlineGame() {
+      if (!isHost || !roomData) return;
+      const players = Object.values(roomData.players || {});
+      const teamA = players.filter(p => p.team === 'A');
+      const teamB = players.filter(p => p.team === 'B');
+      if (teamA.length === 0 || teamB.length === 0) {
+        return alert('دڤێت د هەردوو تیمان دا یاریکەر هەبن!');
+      }
+
+      db.ref('rooms/' + currentRoom).update({
+        status: 'hiding',
+        hidingTeam: 'A',
+        scores: { A: 0, B: 0 },
+        ringHolder: null,
+        openedHands: {},
+        lastMessage: 'تیمێ A دێ گوستیرکێ د ناڤ دەستەکێ خۆ دا ڤەشێریت...',
+        turnEndsAt: Date.now() + 45000
+      });
+    }
+
+    // ==========================================
+    // 4. REAL-TIME GAME SYNC & KURDISH RULES
+    // ==========================================
+    function listenToRoom() {
+      db.ref('rooms/' + currentRoom).on('value', (snap) => {
+        if (!snap.exists()) return;
+        roomData = snap.val();
+        isHost = (roomData.hostId === myId);
+
+        if (roomData.status === 'waiting') {
+          renderWaitingRoom();
+        } else {
+          document.getElementById('waitingView').classList.add('hidden');
+          document.getElementById('gameView').classList.remove('hidden');
+          renderGameBoard();
+        }
+        syncVoicePeers();
+      });
+    }
+
+    function renderWaitingRoom() {
+      document.getElementById('waitingView').classList.remove('hidden');
+      document.getElementById('gameView').classList.add('hidden');
+      const roster = document.getElementById('waitingRoster');
+      roster.innerHTML = '';
+
+      const players = Object.values(roomData.players || {});
+      players.forEach(p => {
+        const div = document.createElement('div');
+        div.className = `chip ${p.team === 'A' ? 'team-a' : 'team-b'}`;
+        div.innerText = `${p.name} (تیمێ ${p.team})`;
+        roster.appendChild(div);
+      });
+
+      if (isHost) {
+        document.getElementById('startGameBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('startGameBtn').classList.add('hidden');
+      }
+    }
+
+    function renderGameBoard() {
+      const { scores, hidingTeam, status, openedHands, ringHolder, guessesLeft, lastMessage } = roomData;
+      const guessingTeam = hidingTeam === 'A' ? 'B' : 'A';
+      const myTeam = roomData.players[myId]?.team;
+      const isDastaGul = scores[hidingTeam] === 20;
+
+      // Update Scores & Dasta Gul Badges
+      document.getElementById('scoreA').innerText = scores.A;
+      document.getElementById('scoreB').innerText = scores.B;
+      document.getElementById('dastaA').classList.toggle('hidden', scores.A !== 20);
+      document.getElementById('dastaB').classList.toggle('hidden', scores.B !== 20);
+
+      document.getElementById('teamABox').classList.toggle('active-turn', (status === 'hiding' && hidingTeam === 'A') || (status === 'guessing' && guessingTeam === 'A'));
+      document.getElementById('teamBBox').classList.toggle('active-turn', (status === 'hiding' && hidingTeam === 'B') || (status === 'guessing' && guessingTeam === 'B'));
+
+      document.getElementById('gameStatusText').innerText = lastMessage || '';
+      document.getElementById('guessesLeftBadge').innerText = (status === 'guessing' && isDastaGul)
+        ? `🌹 دەستە گول: ${guessesLeft} دەرفەتێن (بینە) ماینە`
+        : '';
+
+      document.getElementById('tableTopLabel').innerText = `دەستێن تیمێ ${hidingTeam} ل سەر مێزێ ${isDastaGul ? '(قۆناغا دەستە گولێ 🌹)' : ''}`;
+      document.getElementById('resetGameBtn').classList.toggle('hidden', !(status === 'ended' && isHost));
+
+      // Render Hands of Hiding Team
+      const container = document.getElementById('handsContainer');
+      container.innerHTML = '';
+
+      const players = Object.values(roomData.players || {});
+      const hidingPlayers = players.filter(p => p.team === hidingTeam);
+
+      hidingPlayers.forEach(player => {
+        const seat = document.createElement('div');
+        seat.className = 'player-seat';
+        seat.innerHTML = `<div class="player-name">${player.name}</div>`;
+
+        const pair = document.createElement('div');
+        pair.className = 'hands-pair';
+
+        ['right', 'left'].forEach(side => {
+          const handKey = `${player.id}_${side}`;
+          const isOpened = openedHands && openedHands[handKey];
+          const hasRing = ringHolder && ringHolder.playerId === player.id && ringHolder.hand === side;
+
+          // Show ring only if opened, OR if game ended, OR if I am on hidingTeam during hiding/guessing
+          const showRingInside = (isOpened || status === 'ended' || (myTeam === hidingTeam)) && hasRing;
+
+          const slot = document.createElement('div');
+          slot.className = `hand-slot ${isOpened ? 'opened' : ''}`;
+          slot.innerHTML = `
+            <div class="hand-visual">
+              ${getHandSVG(isOpened, showRingInside, side)}
+            </div>
+            <div class="hand-label">${side === 'right' ? 'دەستێ ڕاستێ' : 'دەستێ چەپێ'}</div>
+          `;
+
+          slot.onclick = () => onHandClick(player, side, isOpened);
+          pair.appendChild(slot);
+        });
+
+        seat.appendChild(pair);
+        container.appendChild(seat);
+      });
+
+      startTimerCountdown();
+    }
+
+    function getHandSVG(isOpened, hasRing, side) {
+      const flipScale = side === 'left' ? 'transform="scale(-1, 1) translate(-64, 0)"' : '';
+      if (!isOpened) {
+        // Closed Fist Resting on Wooden Table
+        return `
+          <svg viewBox="0 0 64 76">
+            <g ${flipScale}>
+              <rect x="18" y="2" width="28" height="18" rx="6" fill="#2c3e50"/>
+              <path d="M14 20 C14 14, 50 14, 50 20 L52 48 C52 60, 12 60, 12 48 Z" fill="#e0ac69" stroke="#8d5524" stroke-width="2"/>
+              <path d="M22 20 L22 44 M32 20 L32 46 M42 20 L42 44" stroke="#8d5524" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 36 Q6 42 16 48" fill="none" stroke="#8d5524" stroke-width="2.5" stroke-linecap="round"/>
+            </g>
+          </svg>`;
+      } else {
+        // Opened Palm Revealing Ring or Empty
+        return `
+          <svg viewBox="0 0 64 76">
+            <g ${flipScale}>
+              <rect x="18" y="2" width="28" height="16" rx="6" fill="#2c3e50"/>
+              <path d="M14 24 L14 54 C14 66, 50 66, 50 54 L50 24 C50 18, 44 18, 44 24 L44 38 L41 38 L41 18 C41 12, 35 12, 35 18 L35 38 L32 38 L32 16 C32 10, 26 10, 26 16 L26 38 L23 38 L23 20 C23 14, 17 14, 17 20 L17 40" fill="#f1c27d" stroke="#8d5524" stroke-width="1.8"/>
+              ${hasRing ? `
+                <circle cx="32" cy="48" r="9" fill="none" stroke="#ffd700" stroke-width="4"/>
+                <polygon points="32,35 28,40 36,40" fill="#00f2fe"/>
+              ` : ''}
+            </g>
+          </svg>`;
+      }
+    }
+
+    function onHandClick(targetPlayer, side, isOpened) {
+      if (!roomData || isOpened || roomData.status === 'ended') return;
+      const myTeam = roomData.players[myId]?.team;
+      const { status, hidingTeam, scores } = roomData;
+      const guessingTeam = hidingTeam === 'A' ? 'B' : 'A';
+      const sideText = side === 'right' ? 'دەستێ ڕاستێ' : 'دەستێ چەپێ';
+
+      // Phase 1: Hiding Team selects a hand to hide the ring
+      if (status === 'hiding') {
+        if (myTeam !== hidingTeam) {
+          return alert(`چاڤەڕێ بە! تیمێ ${hidingTeam} یێ گوستیرکێ دڤەشێریت.`);
+        }
+        showModal(
+          'ڤەشارتنا گوستیرکێ 💍',
+          `تە دڤێت گوستیرکێ د ناڤ ${sideText} یێ (${targetPlayer.name}) دا بڤەشێری؟`,
+          [
+            {
+              text: 'بەلێ، ل ڤێرێ بڤەشێرە ✅',
+              cls: '',
+              action: () => {
+                const guessingPlayersCount = Object.values(roomData.players || {}).filter(p => p.team === guessingTeam).length;
+                db.ref('rooms/' + currentRoom).update({
+                  status: 'guessing',
+                  ringHolder: { playerId: targetPlayer.id, hand: side },
+                  openedHands: {},
+                  guessesLeft: guessingPlayersCount,
+                  lastMessage: `گوستیرک هاتە ڤەشارتن! دۆرا تیمێ ${guessingTeam} یە پشکنینێ بکەت.`,
+                  turnEndsAt: Date.now() + 45000
+                });
+                closeModal();
+              }
+            },
+            { text: 'نەخێر', cls: 'secondary', action: closeModal }
+          ]
+        );
+      }
+
+      // Phase 2: Guessing Team checks a hand
+      if (status === 'guessing') {
+        if (myTeam !== guessingTeam) {
+          return alert(`چاڤەڕێ بە! تیمێ ${guessingTeam} یێ ل گوستیرکێ دگەڕیت.`);
+        }
+
+        const isDastaGul = scores[hidingTeam] === 20;
+        const buttons = [];
+
+        // "Betal Ka" is ONLY allowed when NOT in Dasta Gul
+        if (!isDastaGul) {
+          buttons.push({
+            text: 'بەتاڵ کە (ڤالا بکە) ✋',
+            cls: 'secondary',
+            action: () => executeGuess(targetPlayer, side, 'empty')
+          });
+        }
+
+        buttons.push({
+          text: 'بدە من (بینە) 💍',
+          cls: '',
+          action: () => executeGuess(targetPlayer, side, 'bring')
+        });
+
+        buttons.push({ text: 'لێڤەبوون', cls: 'secondary', action: closeModal });
+
+        showModal(
+          `${targetPlayer.name} - ${sideText}`,
+          isDastaGul
+            ? '🌹 قۆناغا دەستە گولێ یە! تنێ مافێ (بینە) هەیە.'
+            : 'تۆ دبێژی ئەڤ دەستە یێ بەتاڵە یان گوستیرک تێدایە (بدە من)؟',
+          buttons
+        );
+      }
+    }
+
+    function executeGuess(targetPlayer, side, actionType) {
+      closeModal();
+      playHandSound();
+
+      const { hidingTeam, ringHolder, scores, openedHands, guessesLeft } = roomData;
+      const guessingTeam = hidingTeam === 'A' ? 'B' : 'A';
+      const isDastaGul = scores[hidingTeam] === 20;
+      const handKey = `${targetPlayer.id}_${side}`;
+      const hasRing = (ringHolder.playerId === targetPlayer.id && ringHolder.hand === side);
+
+      const newOpened = { ...(openedHands || {}), [handKey]: true };
+
+      // CASE A: Player said "Betal Ka" (Empty it)
+      if (actionType === 'empty') {
+        if (!hasRing) {
+          // Correctly emptied! Continue round
+          db.ref('rooms/' + currentRoom).update({
+            openedHands: newOpened,
+            lastMessage: `دەست یێ بەتاڵ بوو! تیمێ ${guessingTeam} بەردەوامە...`,
+            turnEndsAt: Date.now() + 45000
+          });
+        } else {
+          // Oops! Burned the ring inside an "empty" call -> Hiding team gets +1 point
+          awardPointToHidingTeam(newOpened, `گوستیرک سۆت! د ناڤ وی دەستی دا بوو. +١ خاڵ بۆ تیمێ ${hidingTeam}!`);
+        }
+        return;
+      }
+
+      // CASE B: Player said "Bda Mn / Bina" (Bring the ring)
+      if (actionType === 'bring') {
+        if (hasRing) {
+          if (isDastaGul) {
+            // Caught ring during Dasta Gul -> Hiding team loses 3 points (20 -> 17) & ring transfers!
+            const reducedScore = Math.max(0, scores[hidingTeam] - 3);
+            db.ref('rooms/' + currentRoom).update({
+              openedHands: newOpened,
+              scores: { ...scores, [hidingTeam]: reducedScore },
+              status: 'hiding',
+              hidingTeam: guessingTeam,
+              ringHolder: null,
+              lastMessage: `🔥 دەستە گول هاتە شکاندن! ٣ خاڵ ژ تیمێ ${hidingTeam} هاتنە خوارێ و گوستیرک چوو لایێ تیمێ ${guessingTeam}!`,
+              turnEndsAt: Date.now() + 45000
+            });
+          } else {
+            // Normal round: Ring found! Transfers to guessingTeam with 0 points added
+            db.ref('rooms/' + currentRoom).update({
+              openedHands: newOpened,
+              status: 'hiding',
+              hidingTeam: guessingTeam,
+              ringHolder: null,
+              lastMessage: `🎉 دەستخۆش! گوستیرک هاتە دەر و بێ خاڵ چوو لایێ تیمێ ${guessingTeam}.`,
+              turnEndsAt: Date.now() + 45000
+            });
+          }
+        } else {
+          // Missed! Hand was empty
+          if (isDastaGul) {
+            const remaining = guessesLeft - 1;
+            if (remaining <= 0) {
+              // All guesses used in Dasta Gul -> Hiding team wins 21!
+              db.ref('rooms/' + currentRoom).update({
+                openedHands: newOpened,
+                scores: { ...scores, [hidingTeam]: 21 },
+                status: 'ended',
+                lastMessage: `🏆 پیرۆزە! تیمێ ${hidingTeam} دەستە گول ب سەرکەفتی ب دوماهیک ئینا و گەهشتە ٢١ خاڵان!`
+              });
+            } else {
+              db.ref('rooms/' + currentRoom).update({
+                openedHands: newOpened,
+                guessesLeft: remaining,
+                lastMessage: `دەست یێ ڤالا بوو! تنێ ${remaining} دەرفەتێن دی ماینە د دەستە گولێ دا.`,
+                turnEndsAt: Date.now() + 45000
+              });
+            }
+          } else {
+            // Normal round miss -> Hiding team gets +1 point (capped at 20 for Dasta Gul)
+            awardPointToHidingTeam(newOpened, `گوستیرک تێدا نەبوو! +١ خاڵ بۆ تیمێ ${hidingTeam}.`);
+          }
+        }
+      }
+    }
+
+    function awardPointToHidingTeam(newOpened, baseMsg) {
+      const { hidingTeam, scores } = roomData;
+      let nextScore = scores[hidingTeam] + 1;
+      let extraMsg = '';
+      if (nextScore >= 20) {
+        nextScore = 20;
+        extraMsg = ` 🌹 تیمێ ${hidingTeam} گەهشتە ٢٠ خاڵان (دەستە گول)!`;
+      }
+
+      db.ref('rooms/' + currentRoom).update({
+        openedHands: newOpened,
+        scores: { ...scores, [hidingTeam]: nextScore },
+        status: 'hiding',
+        ringHolder: null,
+        lastMessage: baseMsg + extraMsg,
+        turnEndsAt: Date.now() + 45000
+      });
+    }
+
+    function resetMatch() {
+      if (!isHost) return;
+      db.ref('rooms/' + currentRoom).update({
+        status: 'hiding',
+        hidingTeam: 'A',
+        scores: { A: 0, B: 0 },
+        ringHolder: null,
+        openedHands: {},
+        lastMessage: 'یاریەکا نوێ دەستپێکر! تیمێ A دێ گوستیرکێ ڤەشێریت.',
+        turnEndsAt: Date.now() + 45000
+      });
+    }
+
+    // ==========================================
+    // 5. TURN TIMER (45 SECONDS)
+    // ==========================================
+    function startTimerCountdown() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!roomData || roomData.status === 'ended' || roomData.status === 'waiting') {
+          document.getElementById('timerDisplay').innerText = '⏱️ --';
+          return;
+        }
+        const diff = Math.max(0, Math.ceil((roomData.turnEndsAt - Date.now()) / 1000));
+        document.getElementById('timerDisplay').innerText = `⏱️ ${diff}s`;
+      }, 500);
+    }
+
+    // ==========================================
+    // 6. REAL VOICE CHAT (PEERJS WEBRTC)
+    // ==========================================
+    function initVoicePeer() {
+      peer = new Peer();
+      peer.on('open', (peerId) => {
+        db.ref(`rooms/${currentRoom}/players/${myId}/peerId`).set(peerId);
+      });
+
+      peer.on('call', (call) => {
+        call.answer(localStream || undefined);
+        call.on('stream', (remoteStream) => attachRemoteAudio(call.peer, remoteStream));
+      });
+    }
+
+    async function toggleMic() {
+      const btn = document.getElementById('micBtn');
+      if (!micActive) {
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micActive = true;
+          btn.innerText = 'مایک: ڤەکری 🎙️';
+          btn.classList.add('active-mic');
+          syncVoicePeers();
+        } catch (err) {
+          alert('نەشیا دەست ب مایکرۆفۆنێ بگەهیت. هیڤیدارین مۆڵەتێ بدە براوزەری.');
+        }
+      } else {
+        if (localStream) localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+        micActive = false;
+        btn.innerText = 'مایک: گرتی 🎙️';
+        btn.classList.remove('active-mic');
+      }
+    }
+
+    function syncVoicePeers() {
+      if (!peer || !peer.id || !roomData || !localStream) return;
+      const players = Object.values(roomData.players || {});
+      players.forEach(p => {
+        if (p.id !== myId && p.peerId && !connectedPeers[p.peerId]) {
+          const call = peer.call(p.peerId, localStream);
+          if (call) {
+            connectedPeers[p.peerId] = call;
+            call.on('stream', (remoteStream) => attachRemoteAudio(p.peerId, remoteStream));
+          }
+        }
+      });
+    }
+
+    function attachRemoteAudio(peerId, stream) {
+      let audio = document.getElementById('audio_' + peerId);
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.id = 'audio_' + peerId;
+        audio.autoplay = true;
+        document.getElementById('remoteAudios').appendChild(audio);
+      }
+      audio.srcObject = stream;
+    }
+
+    // ==========================================
+    // 7. KURDISH AMBIENT MUSIC & SOUND EFFECTS
+    // ==========================================
+    function toggleMusic() {
+      const btn = document.getElementById('musicBtn');
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      if (!musicPlaying) {
+        musicPlaying = true;
+        btn.innerText = 'مۆزیک: هەلکری 🎵';
+        // Soft Kurdish Hijaz/Bayat scale notes
+        const notes = [293.66, 311.13, 369.99, 392.00, 440.00, 466.16, 523.25, 440.00];
+        let step = 0;
+        musicInterval = setInterval(() => {
+          if (!musicPlaying) return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = notes[step % notes.length];
+          gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.9);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.95);
+          step++;
+        }, 750);
+      } else {
+        musicPlaying = false;
+        clearInterval(musicInterval);
+        btn.innerText = 'مۆزیک: گرتی 🔇';
+      }
+    }
+
+    function playHandSound() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(480, audioCtx.currentTime + 0.18);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+    function playTeaSound() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1450, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    }
+
+    // Modal Helpers
+    function showModal(title, desc, buttons) {
+      document.getElementById('modalTitle').innerText = title;
+      document.getElementById('modalDesc').innerText = desc;
+      const btnBox = document.getElementById('modalButtons');
+      btnBox.innerHTML = '';
+      buttons.forEach(b => {
+        const btn = document.createElement('button');
+        btn.innerText = b.text;
+        if (b.cls) btn.className = b.cls;
+        btn.onclick = b.action;
+        btnBox.appendChild(btn);
+      });
+      document.getElementById('actionModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('actionModal').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
