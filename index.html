@@ -50,6 +50,25 @@
       padding-top: max(10px, env(safe-area-inset-top));
     }
 
+    /* In-App Browser Warning Banner */
+    .inapp-warning {
+      width: 100%;
+      max-width: 1050px;
+      background: linear-gradient(90deg, #b91c1c, #991b1b);
+      border: 1.5px solid #fca5a5;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+
     /* Header & Controls */
     .top-bar {
       width: 100%;
@@ -59,7 +78,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      background: rgba(25, 10, 5, 0.75);
+      background: rgba(25, 10, 5, 0.78);
       border: 1px solid rgba(245, 185, 66, 0.35);
       padding: 10px 16px;
       border-radius: 14px;
@@ -77,7 +96,7 @@
       padding: 7px 14px;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       cursor: pointer;
       transition: transform 0.15s, filter 0.15s;
       box-shadow: 0 3px 8px rgba(0,0,0,0.4);
@@ -87,6 +106,7 @@
     button.secondary { background: rgba(255,255,255,0.12); color: var(--cream); border: 1px solid rgba(255,255,255,0.25); }
     button.danger { background: linear-gradient(180deg, #e04848, #a32020); color: #fff; }
     button.active-mic { background: linear-gradient(180deg, #2ecc71, #1e8449); color: #fff; animation: pulseMic 1.4s infinite; }
+    button.team-channel { background: linear-gradient(180deg, #3498db, #1f618d); color: #fff; border: 1px solid #85c1e9; }
 
     @keyframes pulseMic {
       0%, 100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.6); }
@@ -209,7 +229,7 @@
       border-radius: 36px;
       box-shadow: inset 0 0 50px rgba(0,0,0,0.75), 0 20px 45px rgba(0,0,0,0.8);
       padding: 24px 16px;
-      min-height: 430px;
+      min-height: 440px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -297,31 +317,43 @@
       transform: scale(1.1);
     }
 
-    /* Guessing Team Roster Bar at Bottom of Table */
+    /* Guessing Team Roster Bar at Bottom of Table (Captain Selectable) */
     .guessing-team-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
+      align-items: center;
       gap: 10px;
       margin-top: 16px;
       z-index: 5;
-      background: rgba(15, 7, 3, 0.55);
-      padding: 8px 12px;
+      background: rgba(15, 7, 3, 0.65);
+      border: 1px solid rgba(245, 185, 66, 0.25);
+      padding: 10px 14px;
       border-radius: 14px;
     }
     .guesser-chip {
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 20px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.22);
       display: flex;
       align-items: center;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .guesser-chip.captain-clickable {
+      cursor: pointer;
+      border-style: dashed;
+      border-color: var(--gold);
+    }
+    .guesser-chip.captain-clickable:hover {
+      background: rgba(245, 185, 66, 0.22);
+      transform: scale(1.05);
     }
     .guesser-chip.my-turn-chip {
-      background: rgba(245, 185, 66, 0.25);
-      border: 1.5px solid var(--gold);
-      color: var(--gold);
+      background: linear-gradient(180deg, rgba(46, 204, 113, 0.35), rgba(30, 132, 73, 0.35));
+      border: 2px solid #2ecc71;
+      color: #fff;
       font-weight: 800;
     }
 
@@ -366,14 +398,21 @@
 </head>
 <body>
 
-  <!-- Top Navigation & Audio/Mic/PWA Controls -->
+  <!-- In-App Browser Warning (Telegram / WhatsApp / Instagram) -->
+  <div id="inAppWarningBanner" class="inapp-warning hidden">
+    <span>⚠️ تە ئەڤ لینکە د ناڤ ئەپەکێ (تێلێگرام/واتسئەپ) دا ڤەکرییە! دا مایکرۆفۆن کاربکەت، د ناڤ <strong>Safari</strong> یان <strong>Chrome</strong> دا ڤەکە.</span>
+    <button style="padding:5px 12px; font-size:0.85rem;" onclick="copyCurrentPageUrl()">کۆپیکرنا لینکی 📋</button>
+  </div>
+
+  <!-- Top Navigation & Audio/Mic/Channel Controls -->
   <div class="top-bar">
     <div class="brand">💍 گۆستیرکانێ <span id="roomBadge" style="font-size:0.85rem; color:#ccc;"></span></div>
     <div class="controls">
-      <button id="installAppBtn" class="secondary" onclick="installPWA()">دابەزاندن وەک ئەپ 📲</button>
+      <button id="installAppBtn" class="secondary" onclick="installPWA()">دابەزاندن 📲</button>
       <button id="musicBtn" class="secondary" onclick="toggleMusic()">مۆزیک: گرتی 🔇</button>
       <button id="micBtn" class="secondary" onclick="toggleMic()">مایک: گرتی 🎙️</button>
-      <button id="copyLinkBtn" class="secondary hidden" onclick="copyInviteLink()">کۆپیکرنا لینکی 🔗</button>
+      <button id="voiceChannelBtn" class="secondary hidden" onclick="toggleVoiceChannel()">کەناڵ: هەمی 📢</button>
+      <button id="copyLinkBtn" class="secondary hidden" onclick="copyInviteLink()">لینک 🔗</button>
       <button id="leaveRoomBtn" class="danger hidden" onclick="leaveRoom()">دەرکەفتن 🚪</button>
     </div>
   </div>
@@ -396,7 +435,7 @@
   <div id="waitingView" class="card hidden" style="max-width:600px;">
     <h2>ژۆرا چاڤەڕێکرنێ</h2>
     <p>کۆدێ ژۆرێ: <strong id="displayRoomCode" style="color:var(--gold); font-size:1.4rem; letter-spacing:2px;"></strong></p>
-    <p style="font-size:0.88rem; color:#bbb; margin-top:4px;">ڤی کۆدی یان لینکی بدە هەڤالێن خۆ دا بهێنە د ژۆرێ دا</p>
+    <p style="font-size:0.88rem; color:#bbb; margin-top:4px;">ئێکەم یاریکەر د هەر تیمەکی دا دبیتە سەرۆکێ وی تیمی (👑)</p>
 
     <div class="roster" id="waitingRoster"></div>
 
@@ -481,7 +520,7 @@
 
       <div class="players-row" id="handsContainer"></div>
 
-      <!-- Guessing Team Players Bar -->
+      <!-- Guessing Team Players Bar (Captain chooses who goes to check!) -->
       <div class="guessing-team-bar" id="guessingTeamBar"></div>
 
       <div style="text-align:center; margin-top:10px; z-index:4;">
@@ -504,30 +543,39 @@
 
   <script>
     // ==========================================
-    // 0. PWA APP ICON & MANIFEST GENERATOR (iOS & ANDROID)
+    // 0. PWA APP ICON, MANIFEST & IN-APP BROWSER DETECTION
     // ==========================================
     let deferredInstallPrompt = null;
 
+    function checkInAppBrowser() {
+      const ua = navigator.userAgent || navigator.vendor || window.opera;
+      const isInApp = /Telegram|WhatsApp|FBAN|FBAV|Instagram|Snapchat|Line|Twitter/i.test(ua);
+      if (isInApp) {
+        document.getElementById('inAppWarningBanner').classList.remove('hidden');
+      }
+    }
+
+    function copyCurrentPageUrl() {
+      navigator.clipboard.writeText(window.location.href);
+      alert('لینک هاتە کۆپیکرن! نوکە براوزەرێ Safari یان Chrome ڤەکە و ل وێرێ Paste بکە.');
+    }
+
     function setupPWA() {
-      // Generate high-resolution 512x512 PNG App Icon via Canvas (Golden Ring on Kurdish Wood Table)
       const canvas = document.createElement('canvas');
       canvas.width = 512;
       canvas.height = 512;
       const ctx = canvas.getContext('2d');
 
-      // Background: Rich Kurdish Carpet & Wood
       const bgGrad = ctx.createRadialGradient(256, 256, 40, 256, 256, 360);
       bgGrad.addColorStop(0, '#7c4722');
       bgGrad.addColorStop(1, '#2b160a');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 512, 512);
 
-      // Gold Ornamental Border
       ctx.strokeStyle = '#f5b942';
       ctx.lineWidth = 18;
       ctx.strokeRect(24, 24, 464, 464);
 
-      // Golden Ring Band
       ctx.beginPath();
       ctx.arc(256, 285, 115, 0, Math.PI * 2);
       ctx.strokeStyle = '#ffd700';
@@ -536,7 +584,6 @@
       ctx.shadowBlur = 18;
       ctx.stroke();
 
-      // Diamond Crown
       ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.moveTo(256, 95);
@@ -550,7 +597,6 @@
       ctx.lineWidth = 5;
       ctx.stroke();
 
-      // Kurdish Title Text on Icon
       ctx.fillStyle = '#fdf6e7';
       ctx.font = 'bold 52px Tahoma, sans-serif';
       ctx.textAlign = 'center';
@@ -560,7 +606,6 @@
       document.getElementById('appleTouchIcon').href = iconDataUrl;
       document.getElementById('faviconLink').href = iconDataUrl;
 
-      // Dynamic Web App Manifest
       const manifest = {
         name: "گۆستیرکانێ - یاریا کوردەواری",
         short_name: "گۆستیرکانێ",
@@ -579,7 +624,6 @@
       const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
       document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
 
-      // Hide install button if already running as installed standalone app
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
         document.getElementById('installAppBtn').classList.add('hidden');
       }
@@ -594,15 +638,12 @@
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         const { outcome } = await deferredInstallPrompt.userChoice;
-        if (outcome === 'accepted') {
-          document.getElementById('installAppBtn').classList.add('hidden');
-        }
+        if (outcome === 'accepted') document.getElementById('installAppBtn').classList.add('hidden');
         deferredInstallPrompt = null;
       } else {
-        // Show clear Kurdish instructions for iOS Safari / Android Chrome manual install
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
         const msg = isIOS
-          ? 'بۆ خەزنکرنا یاریێ ل سەر شاشا ئایفۆنێ:\n١. ل خوارێ یا براوزەرێ Safari کلیک ل سەر نیشانا (Share ⬆️) بکە.\n٢. وەرە خوارێ و (Add to Home Screen ➕) هەلبژێرە.\n٣. ل سەرێ کلیک ل سەر (Add) بکە.'
+          ? 'بۆ خەزنکرنا یاریێ ل سەر شاشا ئایفۆنێ:\n١. ل خوارێ یا Safari کلیک ل سەر نیشانا (Share ⬆️) بکە.\n٢. وەرە خوارێ و (Add to Home Screen ➕) هەلبژێرە.\n٣. ل سەرێ کلیک ل سەر (Add) بکە.'
           : 'بۆ خەزنکرنا یاریێ ل سەر شاشا مۆبایلێ:\n١. ل گۆشەیا سەرێ براوزەری کلیک ل سەر سێ خاڵان (⋮) بکە.\n٢. بژاردەیا (Add to Home screen / Install app) هەلبژێرە.';
         showModal('دابەزاندن وەک ئەپلیکەیشن 📲', msg.replace(/\n/g, '<br>'), [
           { text: 'باشە، تێگەهشتم ✅', cls: '', action: closeModal }
@@ -640,11 +681,12 @@
     let isHost = false;
     let roomData = null;
 
-    // PeerJS Voice Chat
+    // PeerJS Voice Chat & Team-Only / All-Room Channel
     let peer = null;
     let localStream = null;
     let micActive = false;
-    const connectedPeers = {};
+    let voiceChannel = 'all'; // 'all' OR 'team'
+    const outgoingCalls = {};
     const incomingCalls = {};
     const speakingMap = {};
 
@@ -654,7 +696,16 @@
     let musicInterval = null;
     let lastSoundEventId = null;
 
+    // Unlock audio elements on any user tap
+    document.addEventListener('click', () => {
+      ensureAudioCtx();
+      document.querySelectorAll('#remoteAudios audio').forEach(a => {
+        if (a.paused && a.srcObject) a.play().catch(() => {});
+      });
+    }, { passive: true });
+
     window.addEventListener('DOMContentLoaded', () => {
+      checkInAppBrowser();
       setupPWA();
       if (myName) document.getElementById('playerNameInput').value = myName;
 
@@ -675,6 +726,7 @@
                 id: myId,
                 name: myName,
                 team: countA <= countB ? 'A' : 'B',
+                joinedAt: Date.now(),
                 peerId: ''
               });
             }
@@ -724,11 +776,11 @@
         ringHolder: null,
         openedHands: {},
         guessesLeft: 0,
-        guesserIndex: 0,
+        activeGuesserId: null,
         soundEvent: null,
         lastMessage: 'ژۆر هاتە دروستکرن.',
         players: {
-          [myId]: { id: myId, name: myName, team: 'A', peerId: '' }
+          [myId]: { id: myId, name: myName, team: 'A', joinedAt: Date.now(), peerId: '' }
         }
       };
 
@@ -775,6 +827,7 @@
           id: myId,
           name: myName,
           team: assignedTeam,
+          joinedAt: Date.now(),
           peerId: ''
         }).then(() => {
           enterRoomUI();
@@ -797,6 +850,7 @@
       document.getElementById('waitingView').classList.remove('hidden');
       document.getElementById('copyLinkBtn').classList.remove('hidden');
       document.getElementById('leaveRoomBtn').classList.remove('hidden');
+      document.getElementById('voiceChannelBtn').classList.remove('hidden');
       document.getElementById('displayRoomCode').innerText = currentRoom;
       document.getElementById('roomBadge').innerText = `(ژۆر: ${currentRoom})`;
     }
@@ -811,7 +865,10 @@
       if (!roomData || !roomData.players[myId]) return;
       const curTeam = roomData.players[myId].team;
       const nextTeam = curTeam === 'A' ? 'B' : 'A';
-      db.ref(`rooms/${currentRoom}/players/${myId}/team`).set(nextTeam);
+      db.ref(`rooms/${currentRoom}/players/${myId}`).update({
+        team: nextTeam,
+        joinedAt: Date.now()
+      });
     }
 
     function startOnlineGame() {
@@ -829,26 +886,49 @@
         scores: { A: 0, B: 0 },
         ringHolder: null,
         openedHands: {},
-        guesserIndex: 0,
+        activeGuesserId: null,
         lastMessage: 'تیمێ A دێ گوستیرکێ د ناڤ دەستەکێ خۆ دا ڤەشێریت...'
       });
     }
 
     // ==========================================
-    // 4. REAL-TIME GAME SYNC & INDIVIDUAL PLAYER TURNS
+    // 4. TEAM CAPTAIN & PLAYER SELECTION LOGIC
     // ==========================================
     function getSortedTeamPlayers(team) {
       return Object.values(roomData.players || {})
         .filter(p => p.team === team)
-        .sort((a, b) => a.id.localeCompare(b.id));
+        .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0) || a.id.localeCompare(b.id));
+    }
+
+    function getTeamCaptain(team) {
+      const members = getSortedTeamPlayers(team);
+      return members.length > 0 ? members[0] : null;
     }
 
     function getActiveGuesser() {
       const guessingTeam = roomData.hidingTeam === 'A' ? 'B' : 'A';
       const guessers = getSortedTeamPlayers(guessingTeam);
       if (guessers.length === 0) return null;
-      const idx = (roomData.guesserIndex || 0) % guessers.length;
-      return guessers[idx];
+      if (roomData.activeGuesserId) {
+        const found = guessers.find(p => p.id === roomData.activeGuesserId);
+        if (found) return found;
+      }
+      return guessers[0];
+    }
+
+    function captainSelectGuesser(selectedPlayerId, selectedPlayerName) {
+      if (!roomData || roomData.status !== 'guessing') return;
+      const guessingTeam = roomData.hidingTeam === 'A' ? 'B' : 'A';
+      const captain = getTeamCaptain(guessingTeam);
+
+      if (!captain || captain.id !== myId) {
+        return alert(`تنێ سەرۆکێ تیمێ (${captain ? captain.name : ''}) دشێت یاریکەری دەستنیشان بکەت کا کی بچیتە گوستیرکێ!`);
+      }
+
+      db.ref('rooms/' + currentRoom).update({
+        activeGuesserId: selectedPlayerId,
+        lastMessage: `👑 سەرۆکێ تیمی (${captain.name}) یاریکەر (${selectedPlayerName}) هنارت بۆ پشکنینا گوستیرکێ!`
+      });
     }
 
     function listenToRoom() {
@@ -885,11 +965,15 @@
       const roster = document.getElementById('waitingRoster');
       roster.innerHTML = '';
 
+      const capA = getTeamCaptain('A');
+      const capB = getTeamCaptain('B');
+
       const players = Object.values(roomData.players || {});
       players.forEach(p => {
+        const isCap = (capA && capA.id === p.id) || (capB && capB.id === p.id);
         const div = document.createElement('div');
         div.className = `chip ${p.team === 'A' ? 'team-a' : 'team-b'}`;
-        div.innerHTML = `${p.name} (تیمێ ${p.team}) ${getVoiceWaveHTML(p.id)}`;
+        div.innerHTML = `${isCap ? '👑 ' : ''}${p.name} (تیمێ ${p.team}) ${getVoiceWaveHTML(p.id)}`;
         roster.appendChild(div);
       });
 
@@ -902,6 +986,8 @@
       const myTeam = roomData.players[myId]?.team;
       const isDastaGul = scores[hidingTeam] === 20;
       const activeGuesser = getActiveGuesser();
+      const guessingCaptain = getTeamCaptain(guessingTeam);
+      const amIGuessingCaptain = (guessingCaptain && guessingCaptain.id === myId);
 
       document.getElementById('scoreA').innerText = scores.A;
       document.getElementById('scoreB').innerText = scores.B;
@@ -916,9 +1002,13 @@
       const guesserPill = document.getElementById('activeGuesserBanner');
       if (status === 'guessing' && activeGuesser) {
         guesserPill.classList.remove('hidden');
-        guesserPill.innerText = activeGuesser.id === myId
-          ? `🎯 نۆبەتا تەیە (${activeGuesser.name})! دەستەکی هەلبژێرە`
-          : `🎯 نۆبەتا یاریکەر (${activeGuesser.name}) یە ژ تیمێ ${guessingTeam}`;
+        if (activeGuesser.id === myId) {
+          guesserPill.innerText = `🎯 نۆبەتا تەیە (${activeGuesser.name})! دەستەکی هەلبژێرە`;
+        } else if (amIGuessingCaptain) {
+          guesserPill.innerText = `👑 تۆ سەرۆکێ تیمی: کلیک ل سەر ناڤێ یاریکەرەکێ تیمێ خۆ بکە دا بچیتە گوستیرکێ`;
+        } else {
+          guesserPill.innerText = `🎯 (${activeGuesser.name}) یێ دچیتە گوستیرکێ ژ تیمێ ${guessingTeam}`;
+        }
       } else {
         guesserPill.classList.add('hidden');
       }
@@ -934,11 +1024,13 @@
       const container = document.getElementById('handsContainer');
       container.innerHTML = '';
 
+      const hidingCaptain = getTeamCaptain(hidingTeam);
       const hidingPlayers = getSortedTeamPlayers(hidingTeam);
       hidingPlayers.forEach(player => {
+        const isCap = (hidingCaptain && hidingCaptain.id === player.id);
         const seat = document.createElement('div');
         seat.className = 'player-seat';
-        seat.innerHTML = `<div class="player-name">${player.name} ${getVoiceWaveHTML(player.id)}</div>`;
+        seat.innerHTML = `<div class="player-name">${isCap ? '👑 ' : ''}${player.name} ${getVoiceWaveHTML(player.id)}</div>`;
 
         const pair = document.createElement('div');
         pair.className = 'hands-pair';
@@ -968,13 +1060,23 @@
 
       // Render Guessing Team Bar
       const guessBar = document.getElementById('guessingTeamBar');
-      guessBar.innerHTML = `<span style="font-size:0.88rem; color:#ccc; align-self:center;">تیمێ پشکنینێ (${guessingTeam}):</span>`;
+      const barTitle = (status === 'guessing' && amIGuessingCaptain)
+        ? `👑 سەرۆکێ تیمێ ${guessingTeam} (کلیک ل سەر یاریکەرەکی بکە دا بچیت):`
+        : `تیمێ پشکنینێ (${guessingTeam}):`;
+      guessBar.innerHTML = `<span style="font-size:0.88rem; color:#f5d6a7; font-weight:700;">${barTitle}</span>`;
+
       const guessingPlayers = getSortedTeamPlayers(guessingTeam);
       guessingPlayers.forEach(gp => {
         const isHisTurn = (status === 'guessing' && activeGuesser && activeGuesser.id === gp.id);
+        const isCap = (guessingCaptain && guessingCaptain.id === gp.id);
         const chip = document.createElement('div');
-        chip.className = `guesser-chip ${isHisTurn ? 'my-turn-chip' : ''}`;
-        chip.innerHTML = `${isHisTurn ? '👉 ' : ''}${gp.name} ${getVoiceWaveHTML(gp.id)}`;
+        chip.className = `guesser-chip ${isHisTurn ? 'my-turn-chip' : ''} ${(status === 'guessing' && amIGuessingCaptain) ? 'captain-clickable' : ''}`;
+        chip.innerHTML = `${isHisTurn ? '👉 ' : ''}${isCap ? '👑 ' : ''}${gp.name} ${getVoiceWaveHTML(gp.id)}`;
+        
+        if (status === 'guessing' && amIGuessingCaptain) {
+          chip.title = 'کلیک بکە دا ئەڤ یاریکەرە بچیتە گوستیرکێ';
+          chip.onclick = () => captainSelectGuesser(gp.id, gp.name);
+        }
         guessBar.appendChild(chip);
       });
     }
@@ -1028,14 +1130,14 @@
               cls: '',
               action: () => {
                 const guessingPlayers = getSortedTeamPlayers(guessingTeam);
-                const firstGuesser = guessingPlayers[0];
+                const captain = getTeamCaptain(guessingTeam);
                 db.ref('rooms/' + currentRoom).update({
                   status: 'guessing',
                   ringHolder: { playerId: targetPlayer.id, hand: side },
                   openedHands: {},
-                  guesserIndex: 0,
+                  activeGuesserId: captain ? captain.id : null,
                   guessesLeft: guessingPlayers.length,
-                  lastMessage: `گوستیرک هاتە ڤەشارتن! نۆبەتا (${firstGuesser ? firstGuesser.name : ''}) یە ژ تیمێ ${guessingTeam}.`
+                  lastMessage: `گوستیرک هاتە ڤەشارتن! سەرۆکێ تیمێ ${guessingTeam} (${captain ? captain.name : ''}) دێ یاریکەرەکی هنێریت.`
                 });
                 closeModal();
               }
@@ -1053,8 +1155,9 @@
         }
 
         const activeGuesser = getActiveGuesser();
+        const captain = getTeamCaptain(guessingTeam);
         if (activeGuesser && activeGuesser.id !== myId) {
-          return alert(`نۆبەتا تە نینە! نوکە دۆرا هەڤالێ تە (${activeGuesser.name}) یە دەستەکی هەلبژێریت.`);
+          return alert(`نۆبەتا تە نینە! نوکە (${activeGuesser.name}) یێ هاتیە دەستنیشانکرن بۆ پشکنینێ (سەرۆکێ تیمی ${captain ? captain.name : ''} دشێت بگوهۆڕیت).`);
         }
 
         const isDastaGul = scores[hidingTeam] === 20;
@@ -1090,11 +1193,9 @@
       closeModal();
       playHandSound();
 
-      const { hidingTeam, ringHolder, scores, openedHands, guessesLeft, guesserIndex } = roomData;
+      const { hidingTeam, ringHolder, scores, openedHands, guessesLeft } = roomData;
       const guessingTeam = hidingTeam === 'A' ? 'B' : 'A';
-      const guessingPlayers = getSortedTeamPlayers(guessingTeam);
-      const nextGuesserIdx = ((guesserIndex || 0) + 1) % Math.max(1, guessingPlayers.length);
-      const nextGuesserName = guessingPlayers[nextGuesserIdx] ? guessingPlayers[nextGuesserIdx].name : '';
+      const captain = getTeamCaptain(guessingTeam);
 
       const isDastaGul = scores[hidingTeam] === 20;
       const handKey = `${targetPlayer.id}_${side}`;
@@ -1106,8 +1207,7 @@
         if (!hasRing) {
           db.ref('rooms/' + currentRoom).update({
             openedHands: newOpened,
-            guesserIndex: nextGuesserIdx,
-            lastMessage: `دەست یێ بەتاڵ بوو! نوکە نۆبەتا (${nextGuesserName}) یە ژ تیمێ ${guessingTeam}...`
+            lastMessage: `دەست یێ بەتاڵ بوو! (${myName}) بەردەوامە یان سەرۆک (${captain ? captain.name : ''}) دشێت کەسەکێ دی بهنێریت.`
           });
         } else {
           db.ref('rooms/' + currentRoom).update({
@@ -1141,7 +1241,7 @@
                 hidingTeam: guessingTeam,
                 ringHolder: null,
                 openedHands: {},
-                guesserIndex: 0,
+                activeGuesserId: null,
                 lastMessage: `🔥 دەستە گول هاتە شکاندن! ٣ خاڵ ژ تیمێ ${hidingTeam} هاتنە خوارێ. نوکە تیمێ ${guessingTeam} دێ گوستیرکێ ڤەشێریت.`
               });
             } else {
@@ -1150,7 +1250,7 @@
                 hidingTeam: guessingTeam,
                 ringHolder: null,
                 openedHands: {},
-                guesserIndex: 0,
+                activeGuesserId: null,
                 lastMessage: `💍 گوستیرک چوو لایێ تیمێ ${guessingTeam}! دەستەکی هەلبژێرن بۆ ڤەشارتنێ.`
               });
             }
@@ -1172,9 +1272,8 @@
               db.ref('rooms/' + currentRoom).update({
                 openedHands: newOpened,
                 guessesLeft: remaining,
-                guesserIndex: nextGuesserIdx,
                 soundEvent: { id: Date.now(), type: 'lose' },
-                lastMessage: `دەست یێ ڤالا بوو! نۆبەتا (${nextGuesserName}) یە (${remaining} دەرفەت ماینە).`
+                lastMessage: `دەست یێ ڤالا بوو! (${remaining} دەرفەت ماینە - سەرۆک ${captain ? captain.name : ''} دشێت یاریکەرێ دویڤدا بهنێریت).`
               });
             }
           } else {
@@ -1210,7 +1309,7 @@
         ringHolder: null,
         scores: { ...scores, [hidingTeam]: nextScore },
         status: 'hiding',
-        guesserIndex: 0,
+        activeGuesserId: null,
         lastMessage: baseMsg + extraMsg + ` تیمێ ${hidingTeam} دێ جارەکا دی ڤەشێریت.`
       });
     }
@@ -1223,14 +1322,35 @@
         scores: { A: 0, B: 0 },
         ringHolder: null,
         openedHands: {},
-        guesserIndex: 0,
+        activeGuesserId: null,
         lastMessage: 'یاریەکا نوێ دەستپێکر! تیمێ A دێ گوستیرکێ ڤەشێریت.'
       });
     }
 
     // ==========================================
-    // 5. REAL VOICE CHAT & LIVE VOICE WAVE VISUALIZER
+    // 5. REAL VOICE CHAT (iOS SAFARI COMPATIBLE + TEAM CHANNEL)
     // ==========================================
+    function toggleVoiceChannel() {
+      const btn = document.getElementById('voiceChannelBtn');
+      voiceChannel = (voiceChannel === 'all') ? 'team' : 'all';
+
+      if (voiceChannel === 'team') {
+        btn.innerText = 'کەناڵ: بەس تیمێ من 🛡️';
+        btn.classList.add('team-channel');
+      } else {
+        btn.innerText = 'کەناڵ: هەمی 📢';
+        btn.classList.remove('team-channel');
+      }
+      syncVoicePeers(true);
+    }
+
+    function shouldConnectToPlayer(otherPlayer) {
+      if (!roomData || !roomData.players || !roomData.players[myId]) return true;
+      if (voiceChannel === 'all') return true;
+      const myTeam = roomData.players[myId].team;
+      return otherPlayer.team === myTeam;
+    }
+
     function monitorAudioActivity(stream, playerId) {
       try {
         ensureAudioCtx();
@@ -1273,7 +1393,7 @@
 
       peer.on('open', (peerId) => {
         db.ref(`rooms/${currentRoom}/players/${myId}/peerId`).set(peerId);
-        syncVoicePeers();
+        syncVoicePeers(true);
       });
 
       peer.on('call', (call) => {
@@ -1285,24 +1405,32 @@
 
     async function toggleMic() {
       const btn = document.getElementById('micBtn');
+      ensureAudioCtx();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('ئەڤ براوزەرە پشتگیریا مایکێ ناکەت! هیڤیدارین لینکێ یاریێ د ناڤ براوزەرێ Safari یان Chrome دا ڤەکە (نەک د ناڤ تێلێگرام یان واتسئەپ دا).');
+        return;
+      }
 
       if (!localStream) {
         try {
+          // Simple { audio: true } prevents iOS Safari OverconstrainedError
           localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           micActive = true;
           btn.innerText = 'مایک: ڤەکری 🎙️';
           btn.classList.add('active-mic');
           monitorAudioActivity(localStream, myId);
-
-          Object.values(incomingCalls).forEach(call => {
-            if (call.peerConnection) {
-              const sender = call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'audio');
-              if (sender) sender.replaceTrack(localStream.getAudioTracks()[0]);
-            }
-          });
           syncVoicePeers(true);
         } catch (err) {
-          alert('نەشیا دەست ب مایکرۆفۆنێ بگەهیت. هیڤیدارین مۆڵەتێ بدە براوزەری.');
+          let reason = 'مۆڵەتا مایکێ هاتە ڕەتکرن.';
+          if (err.name === 'NotAllowedError') {
+            reason = 'د سێتینگا ئایفۆنێ دا مۆڵەتا مایکرۆفۆنێ بۆ Safari گرتییە یان لینک د ناڤ تێلێگرام/واتسئەپ دا هاتییە ڤەکرن.';
+          } else if (err.name === 'NotFoundError') {
+            reason = 'چ مایکرۆفۆن ل سەر ڤی ئامێری نەهاتە دیتن.';
+          } else if (err.name === 'NotReadableError') {
+            reason = 'بەرنامەکێ دی یان پەیوەندیەک نوکە مایکرۆفۆنێ بکاردئینیت.';
+          }
+          alert('مایک نەهاتە ڤەکرن!\nهۆکار: ' + reason + '\n(' + err.name + ')');
         }
         return;
       }
@@ -1315,7 +1443,7 @@
       if (micActive) {
         btn.innerText = 'مایک: ڤەکری 🎙️';
         btn.classList.add('active-mic');
-        syncVoicePeers();
+        syncVoicePeers(true);
       } else {
         btn.innerText = 'مایک: گرتی 🔇';
         btn.classList.remove('active-mic');
@@ -1324,20 +1452,33 @@
     }
 
     function syncVoicePeers(forceReconnect = false) {
-      if (!peer || !peer.id || !roomData) return;
-      const players = Object.values(roomData.players || {});
+      if (!peer || !peer.id || !roomData || !roomData.players) return;
+      const players = Object.values(roomData.players);
+
       players.forEach(p => {
-        if (p.id !== myId && p.peerId) {
-          if (forceReconnect && connectedPeers[p.peerId]) {
-            connectedPeers[p.peerId].close();
-            delete connectedPeers[p.peerId];
+        if (p.id === myId || !p.peerId) return;
+
+        const allowed = shouldConnectToPlayer(p);
+
+        if (!allowed) {
+          if (outgoingCalls[p.peerId]) {
+            outgoingCalls[p.peerId].close();
+            delete outgoingCalls[p.peerId];
           }
-          if (!connectedPeers[p.peerId] && localStream) {
-            const call = peer.call(p.peerId, localStream);
-            if (call) {
-              connectedPeers[p.peerId] = call;
-              call.on('stream', (remoteStream) => attachRemoteAudio(p.peerId, remoteStream));
-            }
+          return;
+        }
+
+        if (forceReconnect && outgoingCalls[p.peerId]) {
+          outgoingCalls[p.peerId].close();
+          delete outgoingCalls[p.peerId];
+        }
+
+        if (!outgoingCalls[p.peerId] && localStream && micActive) {
+          const call = peer.call(p.peerId, localStream);
+          if (call) {
+            outgoingCalls[p.peerId] = call;
+            call.on('stream', (remoteStream) => attachRemoteAudio(p.peerId, remoteStream));
+            call.on('close', () => { delete outgoingCalls[p.peerId]; });
           }
         }
       });
@@ -1353,6 +1494,8 @@
         document.getElementById('remoteAudios').appendChild(audio);
       }
       audio.srcObject = stream;
+      audio.muted = false;
+      audio.volume = 1.0;
       audio.play().catch(() => {});
 
       const remotePlayerId = getPlayerIdByPeerId(peerId);
