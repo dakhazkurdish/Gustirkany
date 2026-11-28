@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>گۆستیرکانێ - یاریا کوردەواری ئۆنلاین</title>
+
+  <!-- PWA & Mobile App Meta Tags (iOS & Android) -->
+  <meta name="theme-color" content="#3e2212" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="گۆستیرکانێ" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="faviconLink" rel="icon" type="image/png" href="" />
+  <link id="manifestLink" rel="manifest" href="" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;700;800&display=swap" rel="stylesheet">
   
@@ -36,6 +47,7 @@
       align-items: center;
       overflow-x: hidden;
       padding: 10px;
+      padding-top: max(10px, env(safe-area-inset-top));
     }
 
     /* Header & Controls */
@@ -231,10 +243,10 @@
 
     @keyframes ringGlow {
       0%, 100% { filter: drop-shadow(0 0 4px #ffd700); transform: scale(1); }
-      50% { filter: drop-shadow(0 0 12px #fff700); transform: scale(1.12); }
+      50% { filter: drop-shadow(0 0 12px #fff700); transform: scale(1.14); }
     }
     .ring-highlight {
-      animation: ringGlow 1.1s infinite ease-in-out;
+      animation: ringGlow 1s infinite ease-in-out;
       transform-origin: 32px 48px;
     }
 
@@ -266,23 +278,23 @@
       flex-direction: column;
       align-items: center;
       cursor: pointer;
-      transition: transform 0.25s;
+      transition: transform 0.25s, background 0.2s;
       position: relative;
-      padding: 4px;
-      border-radius: 10px;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid transparent;
     }
-    .hand-slot:hover { transform: translateY(-4px); background: rgba(245, 185, 66, 0.1); }
-    .hand-slot * { pointer-events: none; }
+    .hand-slot:hover { transform: translateY(-4px); background: rgba(245, 185, 66, 0.14); border-color: rgba(245, 185, 66, 0.4); }
+    .hand-slot.opened { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.3); }
     .hand-label { font-size: 0.78rem; color: #ddd; margin-top: 4px; }
 
     .hand-visual {
-      width: 66px;
-      height: 78px;
-      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-      transform-style: preserve-3d;
+      width: 68px;
+      height: 80px;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .hand-slot.opened .hand-visual {
-      transform: scale(1.08);
+      transform: scale(1.1);
     }
 
     /* Guessing Team Roster Bar at Bottom of Table */
@@ -317,7 +329,7 @@
     .action-modal {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.72);
+      background: rgba(0,0,0,0.75);
       display: none;
       justify-content: center;
       align-items: center;
@@ -329,9 +341,10 @@
       border: 2px solid var(--gold);
       border-radius: 18px;
       padding: 22px;
-      max-width: 360px;
+      max-width: 380px;
       width: 100%;
       text-align: center;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.8);
     }
     .action-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
 
@@ -353,10 +366,11 @@
 </head>
 <body>
 
-  <!-- Top Navigation & Audio/Mic Controls -->
+  <!-- Top Navigation & Audio/Mic/PWA Controls -->
   <div class="top-bar">
     <div class="brand">💍 گۆستیرکانێ <span id="roomBadge" style="font-size:0.85rem; color:#ccc;"></span></div>
     <div class="controls">
+      <button id="installAppBtn" class="secondary" onclick="installPWA()">دابەزاندن وەک ئەپ 📲</button>
       <button id="musicBtn" class="secondary" onclick="toggleMusic()">مۆزیک: گرتی 🔇</button>
       <button id="micBtn" class="secondary" onclick="toggleMic()">مایک: گرتی 🎙️</button>
       <button id="copyLinkBtn" class="secondary hidden" onclick="copyInviteLink()">کۆپیکرنا لینکی 🔗</button>
@@ -419,7 +433,7 @@
 
     <!-- Wooden Diwan Table -->
     <div class="table-wrapper">
-      <!-- 4 Scattered Kurdish Tea Glasses (Istikan) with Spoon Stirring Sound -->
+      <!-- 4 Scattered Kurdish Tea Glasses (Istikan) -->
       <div class="tea-cup tea-1" onclick="playTeaStirSound()" title="چایا کوردی تێکڤەدە">
         <svg viewBox="0 0 64 80">
           <path class="steam" d="M26 14 Q22 8 26 2 M36 16 Q40 9 36 3" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
@@ -467,7 +481,7 @@
 
       <div class="players-row" id="handsContainer"></div>
 
-      <!-- Guessing Team Players Bar (Shows turns & Voice Waves) -->
+      <!-- Guessing Team Players Bar -->
       <div class="guessing-team-bar" id="guessingTeamBar"></div>
 
       <div style="text-align:center; margin-top:10px; z-index:4;">
@@ -476,11 +490,11 @@
     </div>
   </div>
 
-  <!-- Action Modal (Hide Ring OR Betal Ka / Bda Mn) -->
+  <!-- Action Modal -->
   <div id="actionModal" class="action-modal">
     <div class="action-box">
       <h3 id="modalTitle" style="color:var(--gold); margin-bottom:8px;">هەلبژاردن</h3>
-      <p id="modalDesc" style="font-size:0.95rem; color:#eee;"></p>
+      <p id="modalDesc" style="font-size:0.95rem; color:#eee; line-height:1.6;"></p>
       <div class="action-buttons" id="modalButtons"></div>
     </div>
   </div>
@@ -489,6 +503,113 @@
   <div id="remoteAudios" style="display:none;"></div>
 
   <script>
+    // ==========================================
+    // 0. PWA APP ICON & MANIFEST GENERATOR (iOS & ANDROID)
+    // ==========================================
+    let deferredInstallPrompt = null;
+
+    function setupPWA() {
+      // Generate high-resolution 512x512 PNG App Icon via Canvas (Golden Ring on Kurdish Wood Table)
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Background: Rich Kurdish Carpet & Wood
+      const bgGrad = ctx.createRadialGradient(256, 256, 40, 256, 256, 360);
+      bgGrad.addColorStop(0, '#7c4722');
+      bgGrad.addColorStop(1, '#2b160a');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Gold Ornamental Border
+      ctx.strokeStyle = '#f5b942';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(24, 24, 464, 464);
+
+      // Golden Ring Band
+      ctx.beginPath();
+      ctx.arc(256, 285, 115, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 34;
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 18;
+      ctx.stroke();
+
+      // Diamond Crown
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.moveTo(256, 95);
+      ctx.lineTo(310, 145);
+      ctx.lineTo(256, 185);
+      ctx.lineTo(202, 145);
+      ctx.closePath();
+      ctx.fillStyle = '#00f2fe';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      // Kurdish Title Text on Icon
+      ctx.fillStyle = '#fdf6e7';
+      ctx.font = 'bold 52px Tahoma, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('گۆستیرکانێ', 256, 455);
+
+      const iconDataUrl = canvas.toDataURL('image/png');
+      document.getElementById('appleTouchIcon').href = iconDataUrl;
+      document.getElementById('faviconLink').href = iconDataUrl;
+
+      // Dynamic Web App Manifest
+      const manifest = {
+        name: "گۆستیرکانێ - یاریا کوردەواری",
+        short_name: "گۆستیرکانێ",
+        description: "یاریا ڕەسەن یا کوردەواری ل سەر ٢١ خاڵان و دەستە گولێ ب مایکێ زیندی",
+        start_url: window.location.origin + window.location.pathname,
+        display: "standalone",
+        background_color: "#3d090d",
+        theme_color: "#3e2212",
+        orientation: "portrait-primary",
+        icons: [
+          { src: iconDataUrl, sizes: "192x192", type: "image/png" },
+          { src: iconDataUrl, sizes: "512x512", type: "image/png" }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
+
+      // Hide install button if already running as installed standalone app
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        document.getElementById('installAppBtn').classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function installPWA() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          document.getElementById('installAppBtn').classList.add('hidden');
+        }
+        deferredInstallPrompt = null;
+      } else {
+        // Show clear Kurdish instructions for iOS Safari / Android Chrome manual install
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        const msg = isIOS
+          ? 'بۆ خەزنکرنا یاریێ ل سەر شاشا ئایفۆنێ:\n١. ل خوارێ یا براوزەرێ Safari کلیک ل سەر نیشانا (Share ⬆️) بکە.\n٢. وەرە خوارێ و (Add to Home Screen ➕) هەلبژێرە.\n٣. ل سەرێ کلیک ل سەر (Add) بکە.'
+          : 'بۆ خەزنکرنا یاریێ ل سەر شاشا مۆبایلێ:\n١. ل گۆشەیا سەرێ براوزەری کلیک ل سەر سێ خاڵان (⋮) بکە.\n٢. بژاردەیا (Add to Home screen / Install app) هەلبژێرە.';
+        showModal('دابەزاندن وەک ئەپلیکەیشن 📲', msg.replace(/\n/g, '<br>'), [
+          { text: 'باشە، تێگەهشتم ✅', cls: '', action: closeModal }
+        ]);
+      }
+    }
+
     // ==========================================
     // 1. FIREBASE CONFIGURATION
     // ==========================================
@@ -507,7 +628,7 @@
     const db = firebase.database();
 
     // ==========================================
-    // 2. PERSISTENT STATE & VARIABLES (REFRESH SAFE)
+    // 2. PERSISTENT STATE & VARIABLES
     // ==========================================
     let myId = localStorage.getItem('gostirkan_playerId');
     if (!myId) {
@@ -519,7 +640,7 @@
     let isHost = false;
     let roomData = null;
 
-    // PeerJS Voice Chat & Voice Activity Detection
+    // PeerJS Voice Chat
     let peer = null;
     let localStream = null;
     let micActive = false;
@@ -534,6 +655,7 @@
     let lastSoundEventId = null;
 
     window.addEventListener('DOMContentLoaded', () => {
+      setupPWA();
       if (myName) document.getElementById('playerNameInput').value = myName;
 
       const params = new URLSearchParams(window.location.search);
@@ -825,9 +947,7 @@
           const handKey = `${player.id}_${side}`;
           const isOpened = Boolean(openedHands && openedHands[handKey]);
           const hasRing = Boolean(ringHolder && ringHolder.playerId === player.id && ringHolder.hand === side);
-          
-          // Show the ring clearly whenever the hand is opened, OR game ended, OR to hiding team
-          const showRingInside = hasRing && (isOpened || status === 'ended' || (myTeam === hidingTeam));
+          const showRingInside = hasRing && (isOpened || status === 'ended' || (myTeam === hidingTeam && status === 'guessing'));
 
           const slot = document.createElement('div');
           slot.className = `hand-slot ${isOpened ? 'opened' : ''}`;
@@ -838,7 +958,7 @@
             <div class="hand-label">${side === 'right' ? 'دەستێ ڕاستێ' : 'دەستێ چەپێ'}</div>
           `;
 
-          slot.addEventListener('click', () => onHandClick(player, side, isOpened));
+          slot.onclick = () => onHandClick(player, side, isOpened);
           pair.appendChild(slot);
         });
 
@@ -863,7 +983,7 @@
       const flipScale = side === 'left' ? 'transform="scale(-1, 1) translate(-64, 0)"' : '';
       if (!isOpened) {
         return `
-          <svg viewBox="0 0 64 76">
+          <svg viewBox="0 0 64 76" style="pointer-events:none;">
             <g ${flipScale}>
               <rect x="18" y="2" width="28" height="18" rx="6" fill="#2c3e50"/>
               <path d="M14 20 C14 14, 50 14, 50 20 L52 48 C52 60, 12 60, 12 48 Z" fill="#e0ac69" stroke="#8d5524" stroke-width="2"/>
@@ -873,7 +993,7 @@
           </svg>`;
       } else {
         return `
-          <svg viewBox="0 0 64 76">
+          <svg viewBox="0 0 64 76" style="pointer-events:none;">
             <g ${flipScale}>
               <rect x="18" y="2" width="28" height="16" rx="6" fill="#2c3e50"/>
               <path d="M14 24 L14 54 C14 66, 50 66, 50 54 L50 24 C50 18, 44 18, 44 24 L44 38 L41 38 L41 18 C41 12, 35 12, 35 18 L35 38 L32 38 L32 16 C32 10, 26 10, 26 16 L26 38 L23 38 L23 20 C23 14, 17 14, 17 20 L17 40" fill="#f1c27d" stroke="#8d5524" stroke-width="1.8"/>
@@ -895,7 +1015,6 @@
       const guessingTeam = hidingTeam === 'A' ? 'B' : 'A';
       const sideText = side === 'right' ? 'دەستێ ڕاستێ' : 'دەستێ چەپێ';
 
-      // Phase 1: Hiding Team hides the ring (Allowed on ANY hand of hidingTeam!)
       if (status === 'hiding') {
         if (myTeam !== hidingTeam) {
           return alert(`چاڤەڕێ بە! تیمێ ${hidingTeam} یێ گوستیرکێ دڤەشێریت.`);
@@ -927,7 +1046,6 @@
         return;
       }
 
-      // Phase 2: Guessing Team checks a hand
       if (status === 'guessing') {
         if (isOpened) return;
         if (myTeam !== guessingTeam) {
@@ -992,40 +1110,55 @@
             lastMessage: `دەست یێ بەتاڵ بوو! نوکە نۆبەتا (${nextGuesserName}) یە ژ تیمێ ${guessingTeam}...`
           });
         } else {
-          awardPointToHidingTeam(newOpened, `گوستیرک سۆت! د ناڤ وی دەستی دا بوو. +١ خاڵ بۆ تیمێ ${hidingTeam}!`);
+          db.ref('rooms/' + currentRoom).update({
+            openedHands: newOpened,
+            status: 'revealing',
+            soundEvent: { id: Date.now(), type: 'lose' },
+            lastMessage: `💥 گوستیرک سۆت! د ناڤ وی دەستی دا بوو!`
+          });
+          setTimeout(() => {
+            awardPointToHidingTeam(`گوستیرک سۆت! +١ خاڵ بۆ تیمێ ${hidingTeam}!`);
+          }, 2200);
         }
         return;
       }
 
       if (actionType === 'bring') {
         if (hasRing) {
-          // Keep ringHolder intact so the opened hand visibly displays the golden ring!
-          if (isDastaGul) {
-            const reducedScore = Math.max(0, scores[hidingTeam] - 3);
-            db.ref('rooms/' + currentRoom).update({
-              openedHands: newOpened,
-              scores: { ...scores, [hidingTeam]: reducedScore },
-              status: 'hiding',
-              hidingTeam: guessingTeam,
-              guesserIndex: 0,
-              soundEvent: { id: Date.now(), type: 'win' },
-              lastMessage: `🔥 دەستە گول هاتە شکاندن! گوستیرک دەرکەفت! ٣ خاڵ ژ تیمێ ${hidingTeam} هاتنە خوارێ و گوستیرک چوو لایێ تیمێ ${guessingTeam}!`
-            });
-          } else {
-            db.ref('rooms/' + currentRoom).update({
-              openedHands: newOpened,
-              status: 'hiding',
-              hidingTeam: guessingTeam,
-              guesserIndex: 0,
-              soundEvent: { id: Date.now(), type: 'win' },
-              lastMessage: `🎉 دەستخۆش (${myName})! گوستیرک هاتە دەر و بێ خاڵ چوو لایێ تیمێ ${guessingTeam}.`
-            });
-          }
+          db.ref('rooms/' + currentRoom).update({
+            openedHands: newOpened,
+            status: 'revealing',
+            soundEvent: { id: Date.now(), type: 'win' },
+            lastMessage: `🎉 دەستخۆش (${myName})! گوستیرک د ناڤ ڤی دەستی دا بوو!`
+          });
+
+          setTimeout(() => {
+            if (isDastaGul) {
+              const reducedScore = Math.max(0, scores[hidingTeam] - 3);
+              db.ref('rooms/' + currentRoom).update({
+                scores: { ...scores, [hidingTeam]: reducedScore },
+                status: 'hiding',
+                hidingTeam: guessingTeam,
+                ringHolder: null,
+                openedHands: {},
+                guesserIndex: 0,
+                lastMessage: `🔥 دەستە گول هاتە شکاندن! ٣ خاڵ ژ تیمێ ${hidingTeam} هاتنە خوارێ. نوکە تیمێ ${guessingTeam} دێ گوستیرکێ ڤەشێریت.`
+              });
+            } else {
+              db.ref('rooms/' + currentRoom).update({
+                status: 'hiding',
+                hidingTeam: guessingTeam,
+                ringHolder: null,
+                openedHands: {},
+                guesserIndex: 0,
+                lastMessage: `💍 گوستیرک چوو لایێ تیمێ ${guessingTeam}! دەستەکی هەلبژێرن بۆ ڤەشارتنێ.`
+              });
+            }
+          }, 2400);
         } else {
           if (isDastaGul) {
             const remaining = guessesLeft - 1;
             if (remaining <= 0) {
-              // Reveal all hands at match end so the ring shows clearly
               const allHands = { ...newOpened };
               if (ringHolder) allHands[`${ringHolder.playerId}_${ringHolder.hand}`] = true;
               db.ref('rooms/' + currentRoom).update({
@@ -1045,14 +1178,26 @@
               });
             }
           } else {
-            awardPointToHidingTeam(newOpened, `گوستیرک تێدا نەبوو! +١ خاڵ بۆ تیمێ ${hidingTeam}.`);
+            const revealedHands = { ...newOpened };
+            if (ringHolder) revealedHands[`${ringHolder.playerId}_${ringHolder.hand}`] = true;
+
+            db.ref('rooms/' + currentRoom).update({
+              openedHands: revealedHands,
+              status: 'revealing',
+              soundEvent: { id: Date.now(), type: 'lose' },
+              lastMessage: `❌ گوستیرک تێدا نەبوو! سەحکێ ل کیرێ هاتبوو ڤەشارتن...`
+            });
+
+            setTimeout(() => {
+              awardPointToHidingTeam(`+١ خاڵ بۆ تیمێ ${hidingTeam}.`);
+            }, 2400);
           }
         }
       }
     }
 
-    function awardPointToHidingTeam(newOpened, baseMsg) {
-      const { hidingTeam, scores, ringHolder } = roomData;
+    function awardPointToHidingTeam(baseMsg) {
+      const { hidingTeam, scores } = roomData;
       let nextScore = scores[hidingTeam] + 1;
       let extraMsg = '';
       if (nextScore >= 20) {
@@ -1060,19 +1205,13 @@
         extraMsg = ` 🌹 تیمێ ${hidingTeam} گەهشتە ٢٠ خاڵان (دەستە گول)!`;
       }
 
-      // Reveal the hand where the ring actually was so everyone sees it!
-      const revealedHands = { ...newOpened };
-      if (ringHolder) {
-        revealedHands[`${ringHolder.playerId}_${ringHolder.hand}`] = true;
-      }
-
       db.ref('rooms/' + currentRoom).update({
-        openedHands: revealedHands,
+        openedHands: {},
+        ringHolder: null,
         scores: { ...scores, [hidingTeam]: nextScore },
         status: 'hiding',
         guesserIndex: 0,
-        soundEvent: { id: Date.now(), type: 'lose' },
-        lastMessage: baseMsg + extraMsg
+        lastMessage: baseMsg + extraMsg + ` تیمێ ${hidingTeam} دێ جارەکا دی ڤەشێریت.`
       });
     }
 
@@ -1319,7 +1458,6 @@
       osc.stop(audioCtx.currentTime + 0.2);
     }
 
-    // Realistic Spoon Stirring Sound in Kurdish Tea Glass (Istikan)
     function playTeaStirSound() {
       ensureAudioCtx();
       const clinks = [0, 0.14, 0.28, 0.43, 0.59, 0.76];
@@ -1328,7 +1466,6 @@
         const overtone = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
 
-        // High metallic-glass clink frequency with slight natural variation
         const baseFreq = 2650 + (idx % 2 === 0 ? 180 : -90);
         osc.type = 'sine';
         osc.frequency.setValueAtTime(baseFreq, audioCtx.currentTime + delay);
@@ -1351,9 +1488,9 @@
     }
 
     // Modal Helpers
-    function showModal(title, desc, buttons) {
+    function showModal(title, descHTML, buttons) {
       document.getElementById('modalTitle').innerText = title;
-      document.getElementById('modalDesc').innerText = desc;
+      document.getElementById('modalDesc').innerHTML = descHTML;
       const btnBox = document.getElementById('modalButtons');
       btnBox.innerHTML = '';
       buttons.forEach(b => {
